@@ -7,94 +7,42 @@
 
 ## 项目简介
 
-本系统是一个基于协同过滤算法的电影推荐系统，通过分析用户观影历史和评分行为，实现个性化电影推荐。采用B/S架构，前后端分离设计。
+这套电影推荐系统把影片目录、用户评分和个性化推荐放在同一个 Web 应用里。普通用户可以按电影名称、类型或年代寻找影片，在详情页了解封面、简介和时长，用一到五星记录自己的观影偏好。后台负责维护影片与分类，首页看板汇总用户、影片和评分信息，便于查看片库和用户反馈。
 
-角色模块对内对外共提供 6 个接口，覆盖列表查询、新增、修改、删除、业务处理等动作，数据主要落在 role、role_menu。
+#### 用户端与管理端
 
-类型模块对内对外共提供 5 个接口，覆盖列表查询、业务处理、新增、修改、删除等动作，数据主要落在 movie_type。
+普通用户登录后可以浏览电影、提交评分、查看个人评分历史，并在个人中心维护昵称、邮箱和头像。电影详情承接从浏览到反馈的操作，个人推荐再把评分结果变成下一次发现影片的入口。用户端使用顶部导航，电影浏览、推荐和个人中心各有对应位置。
 
-#### 核心功能
+管理员使用独立的后台布局。影片可以按关键词查询和分页浏览，维护时可补充名称、类型、年代、时长、简介和封面。分类管理为影片设置统一的类型，便于用户筛选和后台汇总。后台还支持用户查询和启停管理，用户角色与菜单的关联决定各自可以访问的页面。
 
-**用户认证模块**
+#### 评分如何进入推荐
 
-- **用户注册**　用户名、密码、昵称、邮箱等。
-- **用户登录**　用户名/密码登录，JWT Token认证。
-- **登录/注册页面**　样式优化，专业美观。
+系统把用户、电影和评分关联起来，同一用户再次为同一部电影评分时更新已有记录。历史评分可以用来寻找兴趣接近的用户，也可以用来判断个人对不同影片类型的偏好。项目文档给出的方案包含用户协同过滤和 SVD 矩阵分解，用于处理评分分布稀疏的情况。候选影片还可结合用户偏好类型调整顺序，让推荐反映用户自己的评分习惯。
 
-**权限管理模块**
+缺少个人评分时，推荐区可以从热门影片或影片分类切入。随着用户留下更多评价，系统可以生成更贴近个人偏好的候选。演示时可对比新账号与已有评分的账号，也可以先为某类电影评分，再观察个人推荐区的变化。推荐结果受当前账户的评分和演示数据影响。
 
-- **菜单管理**　菜单的增删改查，树形结构，支持多级菜单。
-- **角色分配菜单**　为角色分配可访问的菜单。
-- **动态菜单**　根据用户角色权限动态获取并渲染菜单。
-- **隐藏规则**　在菜单管理和分配菜单中隐藏“菜单管理”选项本身。
+#### 后台看板与技术设计
 
-**电影管理模块**
+看板把用户规模、影片数量、评分分布、类型分布和热门影片放在一个页面上。管理员可以先观察片库中哪些类型较集中、哪些影片收到的评价较多，再进入电影或分类管理页面维护对应内容。影片与评分分别记录，系统既能从影片维度汇总评价，也能按用户维度回看评分历史。
 
-- **电影列表**　分页展示，支持搜索（电影名、类型、年代等）。
-- **电影详情**　封面、名称、类型、年代、简介、时长等。
-- **电影添加/编辑**　使用图片上传组件上传封面，不使用URL。
-- **电影删除**　支持单个/批量删除。
-
-- **类型增删改查**　类型名称、描述等。
-
-**评分与推荐模块**
-
-- **用户评分**　用户对电影进行1-5星评分。
-- **个性化推荐**　基于协同过滤（用户CF + SVD）的推荐。
-- **热门推荐**　冷启动场景下的热门电影推荐。
-- **混合推荐策略**　结合热门与内容过滤应对冷启动。
-
-**个人中心模块**
-
-- **个人信息**　查看和修改昵称、邮箱等。
-- **头像上传**　上传头像，上传后同步显示在右上角。
-
-- **一屏展示**　首页所有图表在一屏内显示。
-
-**系统管理**
-
-- **用户管理**　用户列表、分页、搜索、禁用/启用。
-- **操作日志（可选）**　记录关键操作。
-
-**系统特点**
-
-- **RBAC 权限控制**　基于角色的访问控制，管理员与普通用户拥有独立的页面布局和功能权限，菜单权限动态配置。
-- **数据自动导入**　系统启动时自动检测电影表，若为空则从 CSV 文件批量导入初始电影数据，降低部署和演示门槛。
-- **双布局设计**　管理员端采用侧边栏布局（MainLayout），普通用户端采用顶部导航布局（UserLayout），用户体验各有侧重。
-- **状态驱动**　1 个字段使用枚举值表达业务状态（如 user.status），状态流转在服务层集中处理，前端只做展示。
-
-用户可以对电影进行1.05.0的评分。系统通过唯一索引(user_id, movie_id)保证同一用户对同一电影只有一条评分记录，重复提交时自动更新已有评分。
-
-系统提供多种评分查询接口，包括查询单部电影的用户评分、批量查询多部电影的评分以及获取用户的评分历史记录。
-
-后端基于Flask-SQLAlchemy的paginate方法实现分页，支持按页码和每页条数进行数据分页查询，同时支持多条件动态筛选。
-
-#### 系统设计
-
-- **推荐算法**　Surprise库（基于用户协同过滤 + SVD矩阵分解）。
-
-**推荐算法说明**
-
-- **SVD矩阵分解**　缓解数据稀疏性。
-- **基于用户的协同过滤**　找相似用户，推荐其喜欢的电影。
-- **冷启动**　新用户/新电影使用热门推荐或内容过滤。
+项目采用 Flask、Vue 3 和 MySQL。Flask 处理身份认证、影片管理、评分和推荐，Vue 与 Element Plus 提供前端界面，MySQL 保存用户、影片、分类与评分记录。一次完整的演示可以从查看影片详情开始，接着提交或修改评分、打开推荐页，再切至管理端核对影片资料和看板数据。
 
 ## 界面截图
 
-[![演示视频 00:02](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/01.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/01.jpg)
-[![演示视频 00:10](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/02.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/02.jpg)
+[![演示视频 00:02](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/01.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/01.jpg)
+[![演示视频 00:10](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/02.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/02.jpg)
 
-[![演示视频 00:12](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/03.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/03.jpg)
-[![演示视频 00:22](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/04.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/04.jpg)
+[![演示视频 00:12](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/03.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/03.jpg)
+[![演示视频 00:22](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/04.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/04.jpg)
 
-[![演示视频 01:15](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/05.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/05.jpg)
-[![演示视频 02:04](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/06.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/06.jpg)
+[![演示视频 01:15](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/05.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/05.jpg)
+[![演示视频 02:04](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/06.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/06.jpg)
 
-[![演示视频 02:21](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/07.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/07.jpg)
-[![电影管理列表页面截图](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/08.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/08.jpg)
+[![演示视频 02:21](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/07.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/07.jpg)
+[![电影管理列表页面截图](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/08.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/08.jpg)
 
-[![个性化推荐页面截图](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/09.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/09.jpg)
-[![电影浏览与评分页面截图](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/10.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/48d7a74213bd28c9f7a3e846bb9b09aaceddf867/assets/project-details/a-019/10.jpg)
+[![个性化推荐页面截图](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/09.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/09.jpg)
+[![电影浏览与评分页面截图](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/10.jpg)](https://raw.githubusercontent.com/shiyecoder/project-showcase/5ad9983a76d435fe94f93edc072fbd6611e673f4/assets/project-details/a-019/10.jpg)
 
 图片来自演示视频截帧、项目文档中的界面图。
 
